@@ -8,174 +8,207 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <style>
 /*
-  Dark music player layout from the ui-ux-pro-max review, coloured with Catppuccin Mocha
-  (base/mantle/crust grounds, mauve accent, blue secondary), type Inter.
-  The current song's blurred cover lights the page (ambient), so each song tints the room.
-  Data saver is the default: the video hides behind the cover and a bottom-up spectrum visualizer.
-  Accessibility fixes from the review: 4.5:1 text contrast, clear current-item state,
-  44px seek hit area, labelled search, live region for messages, press feedback, reduced motion.
+  Layout after the user's Pinterest reference (in-car "now playing" screen), desktop first:
+  slim top bar with clock and logo, one large stage with square cover left and big light title right,
+  gradient progress bar with times beneath, outline round transport buttons, static waves along the bottom.
+  Colours stay Catppuccin Mocha; the stage darkens from base into a mauve-tinted purple like the reference.
+  No visualizer. The queue stays as a glass sidebar.
 */
 :root{color-scheme:dark;
   /* Catppuccin Mocha */
-  --crust:#11111b;--mantle:#181825;--bg:#1e1e2e;--surf:#313244;--surf2:#45475a;--line:#313244;
-  --ink:#cdd6f4;--mute:#a6adc8;--acc:#cba6f7;--acc-hi:#dcc3fa;--acc-ink:#11111b;
-  --sec:#89b4fa;--sec-soft:rgba(137,180,250,.14)}
+  --crust:#11111b;--mantle:#181825;--base:#1e1e2e;--surf:#313244;--surf2:#45475a;
+  --ink:#cdd6f4;--sub:#bac2de;--mute:#a6adc8;--mauve:#cba6f7;--pink:#f5c2e7;--sky:#89dceb;--sap:#74c7ec;--blue:#89b4fa;
+  --acc:#cba6f7;--line:rgba(205,214,244,.12)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-.amb{position:fixed;inset:-15%;width:130%;height:130%;object-fit:cover;filter:blur(90px) saturate(1.5);opacity:.4;z-index:-2;transition:opacity .6s}
-.amb:not([src]){opacity:0}
-.veil{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(30,30,46,.55),rgba(30,30,46,.93) 70%)}
+body{margin:0;background:var(--crust);color:var(--ink);font:16px/1.55 "Inter","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--surf);border-radius:12px;min-height:44px;padding:0 16px;transition:background .15s,border-color .15s,transform .1s}
-button:hover{background:var(--surf2);border-color:#585b70}
+button:hover{background:var(--surf2)}
 button:active{transform:scale(.96)}
 button:disabled{opacity:.6;cursor:progress}
-button:focus-visible,input:focus-visible,textarea:focus-visible,.seek:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.seek:focus-visible{outline:2px solid var(--mauve);outline-offset:3px}
 svg.ln{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.top{display:flex;align-items:center;gap:16px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
-.top h1{font-size:20px;margin:0;letter-spacing:-.02em;font-weight:700}.top h1 b{color:var(--acc)}
-#stat{color:var(--mute);font-size:14px;margin-inline-start:auto;text-align:end}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;max-width:1400px;margin:0 auto;padding:24px max(3vw,16px)}
-.video{position:relative;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.06)}
-.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.empty{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:var(--ink);padding:24px;background:radial-gradient(circle at 50% 40%,#313244,#11111b)}
-.empty button,.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600;justify-self:center}
-.empty button:hover,.pri:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
-.now{margin:20px 0 4px}
-.nt{font-size:clamp(22px,2.6vw,32px);line-height:1.15;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0}
-.nmeta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--mute);margin-top:6px}
-.ql{font-size:12px;font-weight:600;color:var(--ink);background:var(--sec-soft);border:1px solid rgba(137,180,250,.5);border-radius:999px;padding:1px 9px;font-variant-numeric:tabular-nums}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:10px max(2.5vw,16px);background:var(--mantle);border-bottom:1px solid var(--line)}
+.clock{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.logo{margin:0;font-size:24px;font-weight:800;font-style:italic;letter-spacing:-.04em;background:linear-gradient(90deg,var(--sap),var(--mauve) 55%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;padding-inline-end:4px}
+.tr{justify-self:end;display:flex;align-items:center;gap:14px}
+#stat{color:var(--mute);font-size:14px;text-align:end}
+.tr button{background:transparent}
+
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;max-width:1680px;margin:0 auto;padding:20px max(2.5vw,16px)}
+.stage{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;min-height:calc(100vh - 106px);display:flex;flex-direction:column;justify-content:center;
+  padding:48px clamp(24px,4vw,72px) 180px;background:linear-gradient(180deg,#1e1e2e 0%,#25213a 45%,#3a2a58 100%);box-shadow:0 40px 80px -40px rgba(0,0,0,.85),0 0 0 1px var(--line)}
+/* The current cover, faded into the right side like the portrait in the reference. */
+/* hqdefault carries letterbox bars: 133.4% height with a -16.7% offset pushes them outside the stage. */
+.ghost{position:absolute;z-index:-1;right:0;top:-16.7%;width:62%;height:133.4%;object-fit:cover;opacity:.16;filter:grayscale(.5);mix-blend-mode:luminosity;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 45%),linear-gradient(180deg,transparent 12%,#000 35%,#000 65%,transparent 88%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 45%),linear-gradient(180deg,transparent 12%,#000 35%,#000 65%,transparent 88%);mask-composite:intersect}
+.ghost:not([src]){display:none}
+.waves{position:absolute;z-index:-1;left:0;bottom:0;width:100%;height:190px;pointer-events:none}
+
+.np{display:flex;align-items:center;gap:clamp(28px,4vw,72px)}
+.art{position:relative;flex:none;width:clamp(220px,22vw,340px);aspect-ratio:1;background:var(--crust);overflow:hidden;border-radius:4px;box-shadow:0 30px 60px -18px rgba(0,0,0,.8)}
+.art:not(.lite){width:min(56%,800px);aspect-ratio:16/9;border-radius:10px}
+.art iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* Data saver: the iframe shrinks to 2px (YouTube then caps quality at about 480p) and the cover takes its place. */
+.art.lite iframe{inset:auto;top:0;left:0;width:2px;height:2px}
+/* hqdefault is 4:3 with letterbox bars; scale by 4/3 so the square crop shows only the picture. */
+.cimg{position:absolute;top:50%;left:50%;height:133.4%;width:auto;max-width:none;transform:translate(-50%,-50%)}
+.art:not(.lite) .cimg,.cimg:not([src]){display:none}
+.empty{position:absolute;inset:0;z-index:2;display:grid;place-content:center;gap:12px;padding:20px;text-align:center;font-size:15px;color:var(--ink);background:radial-gradient(circle at 50% 40%,#313244,#11111b)}
+.empty button,.pri{background:var(--mauve);border-color:var(--mauve);color:var(--crust);font-weight:600;justify-self:center}
+.empty button:hover,.pri:hover{background:#dcc3fa;border-color:#dcc3fa}
+
+.info{flex:1;max-width:680px}
+.src{display:flex;align-items:center;gap:8px;color:var(--sky);font-size:15px;font-weight:600}
+.nt{margin:10px 0 8px;font-size:clamp(32px,3.6vw,56px);line-height:1.08;font-weight:300;letter-spacing:-.025em;color:#e6ebfb;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.art:not(.lite)+.info .nt{font-size:clamp(24px,2.3vw,36px);font-weight:400}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:18px;color:var(--sub)}
+.meta b{color:var(--mauve);font-weight:700}
+.ql{font-size:12px;font-weight:600;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-variant-numeric:tabular-nums}
 .ql:empty{display:none}
-.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:16px}
-.trans{display:flex;gap:12px;align-items:center}
-.trans button{width:52px;height:52px;padding:0;border-radius:50%;display:grid;place-items:center}
-.trans svg{width:22px;height:22px;fill:currentColor}
-.trans .main{width:64px;height:64px;background:var(--acc);border-color:var(--acc);color:var(--acc-ink);box-shadow:0 10px 30px -10px rgba(203,166,247,.55)}
-.trans .main:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
+
+.prog{margin-top:28px}
+.seek{position:relative;height:24px;display:flex;align-items:center;cursor:pointer;border-radius:4px}
+.seek::before{content:"";position:absolute;left:0;right:0;height:5px;border-radius:3px;background:rgba(17,17,27,.65);transition:height .15s}
+.seek b{position:relative;height:5px;width:0;border-radius:3px;background:linear-gradient(90deg,var(--mauve),var(--pink));box-shadow:0 0 14px rgba(245,194,231,.45);transition:height .15s}
+.seek:hover::before,.seek:hover b{height:7px}
+.times{display:flex;justify-content:space-between;margin-top:2px;font-size:13px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px;margin-top:24px}
+.trans{display:flex;align-items:center;gap:18px}
+.trans button{width:52px;height:52px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;border:1.5px solid rgba(205,214,244,.5);color:var(--ink)}
+.trans button:hover{background:rgba(205,214,244,.08);border-color:var(--ink)}
+.trans .main{width:72px;height:72px;border:2px solid var(--ink)}
+.trans svg{width:20px;height:20px;fill:currentColor}
+.trans .main svg{width:26px;height:26px}
 .vol{display:flex;align-items:center;gap:6px}
 .vol button{width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none}
-.vol button:hover{background:var(--surf)}
-.vol input{width:120px;height:44px;margin:0;accent-color:var(--acc);cursor:pointer}
-.vol output{width:2.2em;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
-.aux{display:flex;gap:10px;margin-inline-start:auto}
-.aux button{display:inline-flex;gap:8px;align-items:center;justify-content:center}
-.hint{color:var(--mute);font-size:13px;margin:16px 0 0}
-.msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--sec-soft);border:1px solid rgba(137,180,250,.45);font-size:15px}
-.side{background:rgba(24,24,37,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);position:sticky;top:20px}
+.vol button:hover{background:rgba(205,214,244,.08)}
+.vol input{width:130px;height:44px;margin:0;accent-color:var(--mauve);cursor:pointer}
+.vol output{width:2.4em;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.aux{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.aux button{display:inline-flex;align-items:center;gap:8px;background:rgba(17,17,27,.4);border-color:var(--line)}
+.aux button:hover{background:rgba(49,50,68,.8)}
+.msg{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(17,17,27,.6);border:1px solid rgba(137,180,250,.45);font-size:15px}
+
+.side{position:sticky;top:20px;height:calc(100vh - 106px);display:flex;flex-direction:column;padding:16px;border-radius:18px;background:rgba(24,24,37,.85);border:1px solid var(--line)}
 .side input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--crust);padding:0 12px;font-size:16px}
 .side input::placeholder{color:var(--mute)}
-.side h2{font-size:14px;margin:16px 0 8px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between}
+.side h2{display:flex;justify-content:space-between;margin:16px 0 8px;font-size:14px;font-weight:600;color:var(--mute)}
 .list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
-.list button{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;width:100%;text-align:start;border:0;border-radius:10px;background:none;padding:8px 10px 8px 6px;min-height:44px;line-height:1.3}
-.list button:hover{background:var(--surf2)}
+.list button{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;width:100%;min-height:44px;padding:8px 10px 8px 6px;border:0;border-radius:10px;background:none;text-align:start;line-height:1.3}
+.list button:hover{background:var(--surf)}
 .list button:active{transform:none}
-.list .n{color:var(--mute);font-size:13px;text-align:end;padding-top:2px;font-variant-numeric:tabular-nums}
+.list .n{padding-top:2px;color:var(--mute);font-size:13px;text-align:end;font-variant-numeric:tabular-nums}
+.list .n svg{width:14px;height:14px;fill:var(--mauve)}
 .list .t{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.list small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list small{display:block;overflow:hidden;color:var(--mute);font-size:13px;white-space:nowrap;text-overflow:ellipsis}
 .list .past .t{color:var(--mute)}
-.list .cur{background:rgba(203,166,247,.13);box-shadow:inset 3px 0 0 var(--acc)}
+.list .cur{background:rgba(203,166,247,.13);box-shadow:inset 3px 0 0 var(--mauve)}
 .list .cur .t{font-weight:600}
-.list .note{color:var(--mute);font-size:13px;padding:10px 8px}
-.meq{display:inline-flex;gap:2px;align-items:flex-end;height:14px;margin-top:3px}
-.meq i{width:3px;height:100%;background:var(--acc);border-radius:1px;transform-origin:bottom;animation:eq .9s ease-in-out infinite alternate}
-.meq i:nth-child(2){animation-delay:-.35s}.meq i:nth-child(3){animation-delay:-.6s}
-/* Data saver: the iframe shrinks to 2px (YouTube then caps quality at about 480p) and a cover takes its place. */
-.video.lite iframe{inset:auto;top:0;left:0;width:2px;height:2px}
-.cover{position:absolute;inset:0;display:none;overflow:hidden;background:var(--crust);color:var(--ink)}
-.video.lite .cover{display:grid;grid-template-rows:minmax(0,1fr) auto}
-.cbg{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(28px) saturate(1.3);opacity:.5}
-.cin{position:relative;container-type:size;display:grid;place-items:center}
-.viz{position:absolute;inset:0;width:100%;height:100%}
-/* Cover sits in the upper part; bars rise from the bottom up to 45% (VIZ_MAX in vizFrame). */
-.cimg{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);width:calc(min(100cqw,100cqh)*.36);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 3px var(--surf),0 18px 40px -16px rgba(0,0,0,.9)}
-.clab{position:absolute;top:12px;left:12px;z-index:1;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(17,17,27,.65);color:#bac2de}
-body:not(.on) .meq i{animation-play-state:paused}
-@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){.meq i{animation:none;transform:scaleY(.6)}button{transition:none}button:active{transform:none}}
-.cbar{position:relative;display:flex;align-items:center;gap:12px;padding:0 16px 4px;font-size:13px;font-variant-numeric:tabular-nums}
-.seek{position:relative;flex:1;height:44px;display:flex;align-items:center;cursor:pointer;border-radius:4px}
-.seek::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgba(205,214,244,.22);transition:height .15s}
-.seek b{position:relative;height:4px;border-radius:2px;background:var(--acc);width:0;transition:height .15s}
-.seek:hover::before,.seek:hover b{height:6px}
-dialog{border:1px solid var(--line);border-radius:18px;background:var(--mantle);color:var(--ink);width:min(640px,94vw);padding:24px}
+.list .note{padding:10px 8px;color:var(--mute);font-size:13px}
+.hint{margin:10px 4px 0;color:var(--mute);font-size:12px;line-height:1.6}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+
+dialog{width:min(640px,94vw);padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--mantle);color:var(--ink)}
 dialog::backdrop{background:rgba(17,17,27,.75);backdrop-filter:blur(4px)}
 dialog h2{margin:0 0 4px;font-size:24px}
-dialog label{display:block;font-weight:600;margin:16px 0 6px}
-dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+dialog label{display:block;margin:16px 0 6px;font-weight:600}
+dialog input,dialog textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--base);font-size:16px}
 dialog textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}
-dialog p,dialog li{color:var(--mute);font-size:14px;margin:6px 0}
-dialog ol{padding-inline-start:20px;margin:6px 0}
-dialog details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+dialog p,dialog li{margin:6px 0;color:var(--mute);font-size:14px}
+dialog ol{margin:6px 0;padding-inline-start:20px}
+dialog details{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
 dialog summary{cursor:pointer;font-weight:600}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
-.dlgst{font-size:14px;color:var(--mute)}
-a{color:var(--acc)}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:70vh}}
-@media(max-width:600px){
-  .wrap{padding-top:16px}
-  .trans{width:100%;justify-content:center;gap:24px}
-  .trans button{width:56px;height:56px}.trans .main{width:72px;height:72px}
-  .vol{width:100%}.vol input{flex:1;width:auto}
-  .aux{width:100%;margin:0}.aux button{flex:1}
-  .hint{display:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.dlgst{color:var(--mute);font-size:14px}
+a{color:var(--mauve)}
+
+/* Phones are not a target; this only keeps the layout from breaking. */
+@media(max-width:1000px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;max-height:70vh}
+  .stage{min-height:0;padding-bottom:150px}
+  .np{flex-direction:column;align-items:stretch}
+  .art{align-self:center;width:min(100%,300px)}
+  .art:not(.lite){width:100%}
+  .top{grid-template-columns:auto 1fr auto}.logo{justify-self:center}
 }
+@media(max-width:600px){.clock{display:none}.top{grid-template-columns:1fr auto}.logo{justify-self:start}#stat{display:none}}
 </style>
 </head>
 <body>
-<img id="amb" class="amb" alt=""><div class="veil"></div>
 <header class="top">
-  <h1>Yt<b>Rnd</b>Play</h1>
-  <span id="stat"></span>
-  <button id="setBtn">設定</button>
+  <span id="clock" class="clock">--:--</span>
+  <h1 class="logo">YtRndPlay</h1>
+  <div class="tr"><span id="stat"></span><button id="setBtn">設定</button></div>
 </header>
 
 <main class="wrap">
-  <section>
-    <div class="video">
-      <div id="player"></div>
-      <div id="cover" class="cover" hidden>
-        <img id="cbg" class="cbg" alt="">
-        <span class="clab">省流量模式</span>
-        <div class="cin">
-          <canvas id="viz" class="viz" aria-hidden="true"></canvas>
-          <img id="cimg" class="cimg" alt="">
+  <section class="stage">
+    <img id="ghost" class="ghost" alt="">
+    <svg class="waves" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="w1" x1="0" x2="1"><stop offset="0" stop-color="#74c7ec"/><stop offset="1" stop-color="#cba6f7"/></linearGradient>
+        <linearGradient id="w2" x1="0" x2="1"><stop offset="0" stop-color="#89b4fa"/><stop offset=".6" stop-color="#cba6f7"/><stop offset="1" stop-color="#f5c2e7"/></linearGradient>
+        <linearGradient id="w3" x1="0" x2="1"><stop offset="0" stop-color="#cba6f7"/><stop offset="1" stop-color="#f5c2e7"/></linearGradient>
+      </defs>
+      <path fill="url(#w1)" opacity=".35" d="M0 118C220 62 420 168 720 112S1200 140 1440 84V220H0Z"/>
+      <path fill="url(#w2)" opacity=".45" d="M0 152C200 112 460 204 760 152S1220 176 1440 134V220H0Z"/>
+      <path fill="url(#w3)" opacity=".55" d="M0 186C280 152 520 214 820 182S1260 196 1440 172V220H0Z"/>
+    </svg>
+
+    <div class="np">
+      <div id="art" class="art">
+        <div id="player"></div>
+        <img id="cimg" class="cimg" alt="">
+        <div id="empty" class="empty">
+          <div id="emptyTxt">還沒有歌單，先到設定載入你的 YouTube 歌單。</div>
+          <button id="emptyBtn">開啟設定</button>
         </div>
-        <div class="cbar"><span id="ct">0:00</span><div id="seek" class="seek" role="slider" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><b id="sb"></b></div><span id="cd">0:00</span></div>
       </div>
-      <div id="empty" class="empty">
-        <div id="emptyTxt">還沒有歌單，先到設定載入你的 YouTube 歌單。</div>
-        <button id="emptyBtn">開啟設定</button>
+
+      <div class="info">
+        <div class="src"><svg class="ln" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg><span id="src">隨機播放</span></div>
+        <p id="nt" class="nt">尚未播放</p>
+        <div class="meta"><b id="nc"></b><span id="ql" class="ql" title="目前畫質"></span></div>
+
+        <div class="prog">
+          <div id="seek" class="seek" role="slider" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><b id="sb"></b></div>
+          <div class="times"><span id="ct">0:00</span><span id="cd">0:00</span></div>
+        </div>
+
+        <div class="ctl">
+          <div class="trans">
+            <button id="prv" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+            <button id="pp" class="main" aria-label="播放"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
+            <button id="nxt" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          </div>
+          <div class="vol">
+            <button id="mute" aria-label="靜音"><svg class="ln" viewBox="0 0 24 24" id="volIcon"></svg></button>
+            <input id="vol" type="range" min="0" max="100" step="1" value="80" aria-label="音量">
+            <output id="volOut" for="vol">80</output>
+          </div>
+        </div>
+
+        <div class="aux">
+          <button id="lite"><svg id="iShow" class="ln" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg><svg id="iHide" class="ln" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg><span id="liteTxt">顯示影片</span></button>
+          <button id="rs" title="把本輪還沒播的歌重新打亂"><svg class="ln" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>重洗剩下的歌</button>
+        </div>
+        <div id="msg" class="msg" role="status" aria-live="polite" hidden></div>
       </div>
     </div>
-    <div class="now">
-      <p id="nt" class="nt">尚未播放</p>
-      <div class="nmeta"><span id="nc"></span><span id="ql" class="ql" title="目前畫質"></span></div>
-    </div>
-    <div class="ctl">
-      <div class="trans">
-      <button id="prv" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button id="pp" class="main" aria-label="播放"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
-      <button id="nxt" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-      </div>
-      <div class="vol">
-        <button id="mute" aria-label="靜音"><svg class="ln" viewBox="0 0 24 24" id="volIcon"></svg></button>
-        <input id="vol" type="range" min="0" max="100" step="1" value="80" aria-label="音量">
-        <output id="volOut" for="vol">80</output>
-      </div>
-      <div class="aux">
-        <button id="lite"><svg id="iShow" class="ln" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg><svg id="iHide" class="ln" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg><span id="liteTxt">顯示影片</span></button>
-        <button id="rs" title="把本輪還沒播的歌重新打亂"><svg class="ln" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>重洗剩下的歌</button>
-      </div>
-    </div>
-    <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · L 顯示／隱藏影片 · M 靜音 · / 搜尋</p>
-    <div id="msg" class="msg" role="status" aria-live="polite" hidden></div>
   </section>
 
   <aside class="side">
     <input id="q" type="search" placeholder="搜尋歌名或頻道…" aria-label="搜尋歌單" autocomplete="off">
     <h2><span id="lh">接下來</span><span id="lc"></span></h2>
     <ol id="list" class="list"></ol>
+    <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · L 顯示／隱藏影片 · M 靜音 · / 搜尋</p>
   </aside>
 </main>
 
@@ -358,7 +391,7 @@ function showQ(q) { $('#ql').textContent = QL[q] || ''; }
 // Data saver. Turning it on mid-song reloads at the same spot so the lower cap applies now.
 function liteUI() {
   const on = !!cfg.lite;
-  $('.video').classList.toggle('lite', on);
+  $('#art').classList.toggle('lite', on);
   $('#liteTxt').textContent = on ? '顯示影片' : '隱藏影片';
   $('#iShow').style.display = on ? '' : 'none';
   $('#iHide').style.display = on ? 'none' : '';
@@ -368,13 +401,12 @@ function setLite(on) {
   cfg.lite = on; store('ytrp.cfg', cfg);
   liteUI();
   render();
-  startViz();
   if (on && ready && playing && cur()) player.loadVideoById({ videoId: cur(), startSeconds: player.getCurrentTime() });
 }
 
 const mmss = t => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 function tick() {
-  if (!ready || !cfg.lite || !cur() || !player.getDuration) return;
+  if (!ready || !cur() || !player.getDuration) return;
   const t = player.getCurrentTime(), d = player.getDuration();
   $('#ct').textContent = mmss(t); $('#cd').textContent = mmss(d);
   const pct = d ? Math.min(100, t / d * 100) : 0;
@@ -382,78 +414,6 @@ function tick() {
   $('#seek').setAttribute('aria-valuenow', Math.round(pct));
   $('#seek').setAttribute('aria-valuetext', `${mmss(t)} / ${mmss(d)}`);
 }
-// ---- Spectrum visualizer ----
-// The YouTube player is a cross-origin iframe, so its audio cannot be analysed.
-// The bars are simulated: they follow play/pause and a loose beat, not the real spectrum.
-const viz = $('#viz'), vctx = viz.getContext('2d');
-const VIZ_MAX = 0.45;                            // tallest bar, as a share of the canvas height
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const STOPS = ['#cba6f7', '#f5c2e7', '#f2cdcd', '#fab387', '#f9e2af'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-const colAt = f => {                             // mauve -> pink -> flamingo -> peach -> yellow (Mocha)
-  const x = f * (STOPS.length - 1), k = Math.min(STOPS.length - 2, Math.floor(x)), t = x - k;
-  return `rgb(${STOPS[k].map((c, j) => Math.round(c + (STOPS[k + 1][j] - c) * t)).join(',')})`;
-};
-let vN = 0, vVal, vTgt, vPeak, vCol, vRaf = 0, kick = 0, nextKick = 0;
-function vizBars(W) {                            // about one bar per 12px, kept between 24 and 96
-  const n = Math.max(24, Math.min(96, Math.floor(W / 12)));
-  if (n === vN) return;
-  vN = n; vVal = new Float32Array(n); vTgt = new Float32Array(n); vPeak = new Float32Array(n);
-  vCol = Array.from({ length: n }, (_, i) => colAt(i / (n - 1)));
-}
-
-function vizFrame(ts) {
-  vRaf = 0;
-  const W = viz.clientWidth, H = viz.clientHeight;
-  if (!W || !H) return;
-  const dpr = devicePixelRatio || 1;
-  if (viz.width !== Math.round(W * dpr) || viz.height !== Math.round(H * dpr)) { viz.width = Math.round(W * dpr); viz.height = Math.round(H * dpr); }
-  vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  vctx.clearRect(0, 0, W, H);
-  vizBars(W);
-
-  if (playing && ts > nextKick) { kick = 1; nextKick = ts + 400 + Math.random() * 200; }
-  kick *= 0.9;
-  let live = false, sum = 0;
-  for (let i = 0; i < vN; i++) {
-    const band = i / (vN - 1);                   // 0 = low (left), 1 = high (right)
-    if (still) vVal[i] = playing ? 0.15 + 0.4 * (1 - band) : 0.03;
-    else {
-      if (Math.random() < 0.18) vTgt[i] = (1 - band * 0.6) * (0.12 + Math.random() * 0.55);
-      const tgt = playing ? Math.min(1, vTgt[i] + kick * 0.6 * (1 - band) ** 1.5) : 0;
-      vVal[i] += (tgt - vVal[i]) * (tgt > vVal[i] ? 0.4 : 0.09);
-    }
-    vPeak[i] = still ? vVal[i] : Math.max(vVal[i], vPeak[i] - 0.008);
-    if (vVal[i] > 0.004 || vPeak[i] > 0.004) live = true;
-    sum += vVal[i];
-  }
-
-  const base = H - 6, maxH = H * VIZ_MAX, slot = W / vN, bw = Math.max(2, slot * 0.62);
-  const energy = sum / vN;
-  const glow = vctx.createLinearGradient(0, base, 0, base - maxH * 1.3);
-  glow.addColorStop(0, `rgba(203,166,247,${0.06 + energy * 0.35})`);
-  glow.addColorStop(1, 'rgba(203,166,247,0)');
-  vctx.fillStyle = glow;
-  vctx.fillRect(0, base - maxH * 1.3, W, maxH * 1.3 + 6);
-
-  for (let i = 0; i < vN; i++) {
-    const x = i * slot + (slot - bw) / 2, h = 2 + vVal[i] * maxH;
-    vctx.fillStyle = vCol[i];
-    vctx.globalAlpha = 0.85;
-    vctx.beginPath();
-    if (vctx.roundRect) vctx.roundRect(x, base - h, bw, h, [Math.min(3, bw / 2), Math.min(3, bw / 2), 0, 0]);
-    else vctx.rect(x, base - h, bw, h);
-    vctx.fill();
-    vctx.globalAlpha = 1;                        // peak cap that falls slowly
-    vctx.fillRect(x, base - 2 - vPeak[i] * maxH - 5, bw, 2.5);
-  }
-  if (!still && (playing || live)) startViz();
-}
-function startViz() {
-  if (!vRaf && cfg.lite && cur() && !document.hidden) vRaf = requestAnimationFrame(vizFrame);
-}
-document.addEventListener('visibilitychange', startViz);
-const vizRO = new ResizeObserver(startViz);
-vizRO.observe(viz);
 
 // ---- Volume ----
 // The player keeps volume and mute across video loads, so set it once on ready,
@@ -492,7 +452,6 @@ function seekBy(frac) { if (ready && cur()) { player.seekTo(frac * player.getDur
 
 function setPP() {
   document.body.classList.toggle('on', playing);
-  startViz();
   $('#ppi').setAttribute('d', playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
   $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放');
 }
@@ -514,7 +473,7 @@ function say(t, ms) {
 const title = id => { const v = byId.get(id); return v && v.t ? v.t : id; };
 const item = (id, n, cls = '') => {
   const v = byId.get(id) || {};
-  const num = cls === 'cur' ? '<span class="meq"><i></i><i></i><i></i></span>' : esc(n);
+  const num = cls === 'cur' ? '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' : esc(n);
   return `<li><button class="${cls}" data-id="${esc(id)}"${cls === 'cur' ? ' aria-current="true"' : ''}><span class="n">${num}</span><span class="t">${esc(title(id))}<small>${esc(v.c || '')}</small></span></button></li>`;
 };
 
@@ -525,21 +484,17 @@ function render() {
   $('#nc').textContent = v ? v.c || '' : '';
   document.title = id ? `${title(id)} · YtRndPlay` : 'YtRndPlay';
   $('#empty').hidden = !!id;
-  $('#cover').hidden = !id;
   if (id) {
-    // One small thumbnail per song lights the page; the cover reuses it from cache.
-    const src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
-    if ($('#amb').getAttribute('src') !== src) $('#amb').src = src;
-    if (cfg.lite && $('#cimg').getAttribute('src') !== src) { $('#cimg').src = src; $('#cbg').src = src; }
-  }
-  startViz();
+    // One thumbnail per song (about 20 KB) serves both the cover and the faded backdrop.
+    const src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+    if ($('#cimg').getAttribute('src') !== src) { $('#cimg').src = src; $('#ghost').src = src; }
+  } else { $('#cimg').removeAttribute('src'); $('#ghost').removeAttribute('src'); $('#ct').textContent = $('#cd').textContent = '0:00'; $('#sb').style.width = '0'; }
   $('#emptyTxt').textContent = lib.length ? `歌單共 ${lib.length} 首，按下播放開始。` : '還沒有歌單，先到設定載入你的 YouTube 歌單。';
   $('#emptyBtn').textContent = lib.length ? '開始播放' : '開啟設定';
 
   const left = st.order.slice(st.pos + 1).filter(ok).length;
-  $('#stat').textContent = lib.length
-    ? `${lib.length} 首${bad.size ? `（${bad.size} 首無法播放）` : ''} · 第 ${Math.max(st.round, 1)} 輪，剩 ${left} 首`
-    : '';
+  $('#stat').textContent = lib.length ? `共 ${lib.length} 首${bad.size ? `，${bad.size} 首無法播放` : ''}` : '';
+  $('#src').textContent = lib.length ? `隨機播放 · 第 ${Math.max(st.round, 1)} 輪` : '隨機播放';
 
   const q = $('#q').value.trim().toLowerCase();
   if (q) {
@@ -651,6 +606,9 @@ $('#seek').onkeydown = e => {
   const d = { ArrowLeft: -10, ArrowRight: 10 }[e.key];
   if (d) { e.preventDefault(); e.stopPropagation(); player.seekTo(player.getCurrentTime() + d, true); tick(); }
 };
+function clock() { const d = new Date(); $('#clock').textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
+clock();
+setInterval(clock, 5000);
 setInterval(tick, 1000);
 setInterval(syncVol, 1000);
 $('#vol').oninput = e => { volDrag = true; setVol(+e.target.value, false); };
