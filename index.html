@@ -11,7 +11,7 @@
   Dark music player layout from the ui-ux-pro-max review, coloured with Catppuccin Mocha
   (base/mantle/crust grounds, mauve accent, blue secondary), type Inter.
   The current song's blurred cover lights the page (ambient), so each song tints the room.
-  Data saver is the default: the video hides behind the cover and a ring visualizer.
+  Data saver is the default: the video hides behind the cover and a bottom-up spectrum visualizer.
   Accessibility fixes from the review: 4.5:1 text contrast, clear current-item state,
   44px seek hit area, labelled search, live region for messages, press feedback, reduced motion.
 */
@@ -53,6 +53,11 @@ svg.ln{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;strok
 .trans svg{width:22px;height:22px;fill:currentColor}
 .trans .main{width:64px;height:64px;background:var(--acc);border-color:var(--acc);color:var(--acc-ink);box-shadow:0 10px 30px -10px rgba(203,166,247,.55)}
 .trans .main:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
+.vol{display:flex;align-items:center;gap:6px}
+.vol button{width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none}
+.vol button:hover{background:var(--surf)}
+.vol input{width:120px;height:44px;margin:0;accent-color:var(--acc);cursor:pointer}
+.vol output{width:2.2em;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
 .aux{display:flex;gap:10px;margin-inline-start:auto}
 .aux button{display:inline-flex;gap:8px;align-items:center;justify-content:center}
 .hint{color:var(--mute);font-size:13px;margin:16px 0 0}
@@ -82,8 +87,8 @@ svg.ln{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;strok
 .cbg{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(28px) saturate(1.3);opacity:.5}
 .cin{position:relative;container-type:size;display:grid;place-items:center}
 .viz{position:absolute;inset:0;width:100%;height:100%}
-/* Cover diameter matches the ring radius drawn in vizFrame (0.27 of the shorter side, minus a gap). */
-.cimg{position:relative;width:calc(min(100cqw,100cqh)*.5);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 3px var(--surf),0 18px 40px -16px rgba(0,0,0,.9)}
+/* Cover sits in the upper part; bars rise from the bottom up to 45% (VIZ_MAX in vizFrame). */
+.cimg{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);width:calc(min(100cqw,100cqh)*.36);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 3px var(--surf),0 18px 40px -16px rgba(0,0,0,.9)}
 .clab{position:absolute;top:12px;left:12px;z-index:1;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(17,17,27,.65);color:#bac2de}
 body:not(.on) .meq i{animation-play-state:paused}
 @keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
@@ -111,6 +116,7 @@ a{color:var(--acc)}
   .wrap{padding-top:16px}
   .trans{width:100%;justify-content:center;gap:24px}
   .trans button{width:56px;height:56px}.trans .main{width:72px;height:72px}
+  .vol{width:100%}.vol input{flex:1;width:auto}
   .aux{width:100%;margin:0}.aux button{flex:1}
   .hint{display:none}
 }
@@ -152,12 +158,17 @@ a{color:var(--acc)}
       <button id="pp" class="main" aria-label="播放"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
       <button id="nxt" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
       </div>
+      <div class="vol">
+        <button id="mute" aria-label="靜音"><svg class="ln" viewBox="0 0 24 24" id="volIcon"></svg></button>
+        <input id="vol" type="range" min="0" max="100" step="1" value="80" aria-label="音量">
+        <output id="volOut" for="vol">80</output>
+      </div>
       <div class="aux">
         <button id="lite"><svg id="iShow" class="ln" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg><svg id="iHide" class="ln" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg><span id="liteTxt">顯示影片</span></button>
         <button id="rs" title="把本輪還沒播的歌重新打亂"><svg class="ln" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>重洗剩下的歌</button>
       </div>
     </div>
-    <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · L 顯示／隱藏影片 · / 搜尋</p>
+    <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · L 顯示／隱藏影片 · M 靜音 · / 搜尋</p>
     <div id="msg" class="msg" role="status" aria-live="polite" hidden></div>
   </section>
 
@@ -218,6 +229,8 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 // Persistent state. Keys are stable: changing them would drop saved progress.
 let cfg = load('ytrp.cfg', { key: '', list: '' });
 if (cfg.lite === undefined) cfg.lite = true;   // data saver is the default
+if (typeof cfg.vol !== 'number') cfg.vol = 80;
+cfg.muted = !!cfg.muted;
 let lib = load('ytrp.lib', []);               // [{id, t: title, c: channel}]
 let st = Object.assign({ round: 0, order: [], pos: -1, hist: [], hpos: -1, bad: [] }, load('ytrp.st', {}));
 let byId = new Map(lib.map(v => [v.id, v]));
@@ -308,7 +321,7 @@ window.onYouTubeIframeAPIReady = () => {
     width: '100%', height: '100%',
     playerVars: { playsinline: 1, rel: 0, origin: location.origin },
     events: {
-      onReady: () => { ready = true; if (cur()) player.cueVideoById(cur()); },
+      onReady: () => { ready = true; applyVol(); if (cur()) player.cueVideoById(cur()); },
       onPlaybackQualityChange: e => showQ(e.data),
       onStateChange: e => {
         playing = e.data === YT.PlayerState.PLAYING;
@@ -369,21 +382,24 @@ function tick() {
   $('#seek').setAttribute('aria-valuenow', Math.round(pct));
   $('#seek').setAttribute('aria-valuetext', `${mmss(t)} / ${mmss(d)}`);
 }
-// ---- Ring visualizer ----
+// ---- Spectrum visualizer ----
 // The YouTube player is a cross-origin iframe, so its audio cannot be analysed.
 // The bars are simulated: they follow play/pause and a loose beat, not the real spectrum.
 const viz = $('#viz'), vctx = viz.getContext('2d');
-const VN = 36;                                   // bars per half; mirrored left/right
-const vVal = new Float32Array(VN), vTgt = new Float32Array(VN);
+const VIZ_MAX = 0.45;                            // tallest bar, as a share of the canvas height
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const VCOL = (() => {                            // mauve -> pink -> flamingo -> peach -> yellow (Mocha)
-  const stops = ['#cba6f7', '#f5c2e7', '#f2cdcd', '#fab387', '#f9e2af'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-  return Array.from({ length: VN }, (_, i) => {
-    const f = i / (VN - 1) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(f)), t = f - k;
-    return `rgb(${stops[k].map((c, j) => Math.round(c + (stops[k + 1][j] - c) * t)).join(',')})`;
-  });
-})();
-let vRaf = 0, kick = 0, nextKick = 0;
+const STOPS = ['#cba6f7', '#f5c2e7', '#f2cdcd', '#fab387', '#f9e2af'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const colAt = f => {                             // mauve -> pink -> flamingo -> peach -> yellow (Mocha)
+  const x = f * (STOPS.length - 1), k = Math.min(STOPS.length - 2, Math.floor(x)), t = x - k;
+  return `rgb(${STOPS[k].map((c, j) => Math.round(c + (STOPS[k + 1][j] - c) * t)).join(',')})`;
+};
+let vN = 0, vVal, vTgt, vPeak, vCol, vRaf = 0, kick = 0, nextKick = 0;
+function vizBars(W) {                            // about one bar per 12px, kept between 24 and 96
+  const n = Math.max(24, Math.min(96, Math.floor(W / 12)));
+  if (n === vN) return;
+  vN = n; vVal = new Float32Array(n); vTgt = new Float32Array(n); vPeak = new Float32Array(n);
+  vCol = Array.from({ length: n }, (_, i) => colAt(i / (n - 1)));
+}
 
 function vizFrame(ts) {
   vRaf = 0;
@@ -393,43 +409,42 @@ function vizFrame(ts) {
   if (viz.width !== Math.round(W * dpr) || viz.height !== Math.round(H * dpr)) { viz.width = Math.round(W * dpr); viz.height = Math.round(H * dpr); }
   vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   vctx.clearRect(0, 0, W, H);
+  vizBars(W);
 
   if (playing && ts > nextKick) { kick = 1; nextKick = ts + 400 + Math.random() * 200; }
   kick *= 0.9;
   let live = false, sum = 0;
-  for (let i = 0; i < VN; i++) {
-    const band = i / (VN - 1);                   // 0 = low (top of ring), 1 = high (bottom)
-    if (still) vVal[i] = playing ? 0.2 + 0.35 * (1 - band) : 0.05;
+  for (let i = 0; i < vN; i++) {
+    const band = i / (vN - 1);                   // 0 = low (left), 1 = high (right)
+    if (still) vVal[i] = playing ? 0.15 + 0.4 * (1 - band) : 0.03;
     else {
-      if (Math.random() < 0.18) vTgt[i] = (1 - band * 0.55) * (0.15 + Math.random() * 0.5);
+      if (Math.random() < 0.18) vTgt[i] = (1 - band * 0.6) * (0.12 + Math.random() * 0.55);
       const tgt = playing ? Math.min(1, vTgt[i] + kick * 0.6 * (1 - band) ** 1.5) : 0;
       vVal[i] += (tgt - vVal[i]) * (tgt > vVal[i] ? 0.4 : 0.09);
     }
-    if (vVal[i] > 0.004) live = true;
+    vPeak[i] = still ? vVal[i] : Math.max(vVal[i], vPeak[i] - 0.008);
+    if (vVal[i] > 0.004 || vPeak[i] > 0.004) live = true;
     sum += vVal[i];
   }
 
-  const m = Math.min(W, H), R = m * 0.27, Lmax = m * 0.2, cx = W / 2, cy = H / 2;
-  const energy = sum / VN;
-  const glow = vctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R + Lmax * 1.2);
-  glow.addColorStop(0, `rgba(203,166,247,${0.08 + energy * 0.45})`);
+  const base = H - 6, maxH = H * VIZ_MAX, slot = W / vN, bw = Math.max(2, slot * 0.62);
+  const energy = sum / vN;
+  const glow = vctx.createLinearGradient(0, base, 0, base - maxH * 1.3);
+  glow.addColorStop(0, `rgba(203,166,247,${0.06 + energy * 0.35})`);
   glow.addColorStop(1, 'rgba(203,166,247,0)');
   vctx.fillStyle = glow;
-  vctx.fillRect(0, 0, W, H);
+  vctx.fillRect(0, base - maxH * 1.3, W, maxH * 1.3 + 6);
 
-  vctx.lineCap = 'round';
-  vctx.lineWidth = Math.max(2, Math.PI * R / VN * 0.55);
-  for (let i = 0; i < VN; i++) {
-    const len = 3 + vVal[i] * Lmax;
-    vctx.strokeStyle = VCOL[i];
+  for (let i = 0; i < vN; i++) {
+    const x = i * slot + (slot - bw) / 2, h = 2 + vVal[i] * maxH;
+    vctx.fillStyle = vCol[i];
+    vctx.globalAlpha = 0.85;
     vctx.beginPath();
-    for (const side of [-1, 1]) {
-      const a = -Math.PI / 2 + side * (i + 0.5) / VN * Math.PI;
-      const c = Math.cos(a), s = Math.sin(a);
-      vctx.moveTo(cx + c * (R + 5), cy + s * (R + 5));
-      vctx.lineTo(cx + c * (R + 5 + len), cy + s * (R + 5 + len));
-    }
-    vctx.stroke();
+    if (vctx.roundRect) vctx.roundRect(x, base - h, bw, h, [Math.min(3, bw / 2), Math.min(3, bw / 2), 0, 0]);
+    else vctx.rect(x, base - h, bw, h);
+    vctx.fill();
+    vctx.globalAlpha = 1;                        // peak cap that falls slowly
+    vctx.fillRect(x, base - 2 - vPeak[i] * maxH - 5, bw, 2.5);
   }
   if (!still && (playing || live)) startViz();
 }
@@ -439,6 +454,39 @@ function startViz() {
 document.addEventListener('visibilitychange', startViz);
 const vizRO = new ResizeObserver(startViz);
 vizRO.observe(viz);
+
+// ---- Volume ----
+// The player keeps volume and mute across video loads, so set it once on ready,
+// then follow changes made in YouTube's own controls when the video is shown.
+const VOL_SVG = {
+  spk: '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/>',
+  lo: '<path d="M16 9a5 5 0 0 1 0 6"/>',
+  hi: '<path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/>',
+  x: '<path d="m22 9-6 6"/><path d="m16 9 6 6"/>'
+};
+function volUI() {
+  const off = cfg.muted || cfg.vol === 0;
+  $('#vol').value = cfg.vol;
+  $('#volOut').textContent = cfg.muted ? '靜音' : cfg.vol;
+  $('#volIcon').innerHTML = VOL_SVG.spk + (off ? VOL_SVG.x : cfg.vol < 50 ? VOL_SVG.lo : VOL_SVG.hi);
+  $('#mute').setAttribute('aria-label', cfg.muted ? '取消靜音' : '靜音');
+}
+function applyVol() {
+  if (!ready) return;
+  player.setVolume(cfg.vol);
+  cfg.muted ? player.mute() : player.unMute();
+}
+function setVol(v, muted) {
+  cfg.vol = Math.max(0, Math.min(100, Math.round(v)));
+  cfg.muted = muted;
+  store('ytrp.cfg', cfg); applyVol(); volUI();
+}
+let volDrag = false;
+function syncVol() {
+  if (!ready || volDrag || !player.getVolume) return;
+  const v = player.getVolume(), m = player.isMuted();
+  if (typeof v === 'number' && (v !== cfg.vol || m !== cfg.muted)) { cfg.vol = v; cfg.muted = m; store('ytrp.cfg', cfg); volUI(); }
+}
 
 function seekBy(frac) { if (ready && cur()) { player.seekTo(frac * player.getDuration(), true); tick(); } }
 
@@ -604,21 +652,27 @@ $('#seek').onkeydown = e => {
   if (d) { e.preventDefault(); e.stopPropagation(); player.seekTo(player.getCurrentTime() + d, true); tick(); }
 };
 setInterval(tick, 1000);
+setInterval(syncVol, 1000);
+$('#vol').oninput = e => { volDrag = true; setVol(+e.target.value, false); };
+$('#vol').onchange = () => { volDrag = false; };
+$('#mute').onclick = () => setVol(cfg.vol || 50, !(cfg.muted || cfg.vol === 0));
 $('#q').oninput = render;
 $('#list').onclick = e => { const b = e.target.closest('button[data-id]'); if (b && b.dataset.id !== cur()) pick(b.dataset.id); };
 document.addEventListener('keydown', e => {
-  if (e.target.closest('input,textarea,dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((e.target.closest && e.target.closest('input,textarea,dialog')) || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === 'n') lib.length && next();
   else if (k === 'p') prev();
   else if (k === 'k') togglePlay();
   else if (k === 'l') setLite(!cfg.lite);
+  else if (k === 'm') $('#mute').click();
   else if (k === '/') { e.preventDefault(); $('#q').focus(); }
   else return;
 });
 
 if (location.protocol === 'file:') say('請用 http(s) 開啟這個頁面。直接開檔案時，YouTube 播放器會顯示「錯誤 153」而無法播放。');
 liteUI();
+volUI();
 render();
 if (!lib.length) openSet();
 
