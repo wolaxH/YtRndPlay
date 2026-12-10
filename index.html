@@ -4,93 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YtRndPlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <style>
 /*
-  VOICE: quiet personal music tool, nothing between you and the song.
-  IDEA: a jukebox deck: the video is the record, the queue is the stack of next records.
-  PICTURE: the player itself, large, with the upcoming stack beside it.
-  COLOUR and TYPE: near-black / off-white ground, one raspberry accent; system sans.
-  LAYOUT: player + controls left, queue right; stacks below 900px.
+  Redesign following the ui-ux-pro-max design system for a music player:
+  style "Dark Mode (OLED)", palette deep indigo #0F0F23 + play green #22C55E + indigo #4338CA, type Inter.
+  The current song's blurred cover lights the page (ambient), so each song tints the room.
+  Accessibility fixes from the review: 4.5:1 text contrast, clear current-item state,
+  44px seek hit area, labelled search, live region for messages, press feedback, reduced motion.
 */
-:root{color-scheme:light dark;
-  --bg:light-dark(#f5f4f1,#0f1013);--panel:light-dark(#ffffff,#181a1f);--ink:light-dark(#16161a,#ecebe7);
-  --mute:light-dark(#6b6b72,#9a9aa3);--line:light-dark(#e3e1dc,#2a2d34);--acc:#d81b5a;--acc2:light-dark(#fde7ef,#3a1424)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+  --bg:#0F0F23;--surf:#16162d;--surf2:#202040;--line:#2b2b4a;--ink:#F8FAFC;--mute:#a3a5c2;
+  --acc:#22C55E;--acc-hi:#34d570;--acc-ink:#052e16;--sec:#4338CA;--sec-soft:rgba(67,56,202,.22)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.amb{position:fixed;inset:-15%;width:130%;height:130%;object-fit:cover;filter:blur(90px) saturate(1.5);opacity:.4;z-index:-2;transition:opacity .6s}
+.amb:not([src]){opacity:0}
+.veil{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(15,15,35,.55),rgba(15,15,35,.92) 70%)}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 16px}
-button:hover{border-color:var(--mute)}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surf);border-radius:12px;min-height:44px;padding:0 16px;transition:background .15s,border-color .15s,transform .1s}
+button:hover{background:var(--surf2);border-color:#3d3d66}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.6;cursor:progress}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.seek:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.ln{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .top{display:flex;align-items:center;gap:16px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
-.top h1{font-size:20px;margin:0;letter-spacing:-.01em}.top h1 b{color:var(--acc)}
+.top h1{font-size:20px;margin:0;letter-spacing:-.02em;font-weight:700}.top h1 b{color:var(--acc)}
 #stat{color:var(--mute);font-size:14px;margin-inline-start:auto;text-align:end}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;max-width:1400px;margin:0 auto;padding:24px max(3vw,16px)}
-.video{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.video{position:relative;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.06)}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.empty{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#ddd;padding:24px}
-.empty button{background:var(--acc);border-color:var(--acc);color:#fff;justify-self:center}
-.now{margin:18px 0 6px}
-.nt{font-size:clamp(22px,2.6vw,32px);line-height:1.15;font-weight:650;text-wrap:balance;margin:0}
-.nc{color:var(--mute);margin-top:4px}
-.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-.ctl .ic{width:52px;padding:0;display:grid;place-items:center}
-.ctl .main{width:64px;height:64px;border-radius:50%;background:var(--acc);border-color:var(--acc);color:#fff}
-.ctl svg{width:22px;height:22px;fill:currentColor}
-.ctl .push{margin-inline-start:auto}
-.ctl [aria-pressed=true]{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
-.ql{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-variant-numeric:tabular-nums}
+.empty{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#d6d7e8;padding:24px;background:radial-gradient(circle at 50% 40%,#1d1d3f,#0b0b1c)}
+.empty button,.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600;justify-self:center}
+.empty button:hover,.pri:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
+.now{margin:20px 0 4px}
+.nt{font-size:clamp(22px,2.6vw,32px);line-height:1.15;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0}
+.nmeta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--mute);margin-top:6px}
+.ql{font-size:12px;font-weight:600;color:var(--ink);background:var(--sec-soft);border:1px solid rgba(67,56,202,.6);border-radius:999px;padding:1px 9px;font-variant-numeric:tabular-nums}
 .ql:empty{display:none}
-/* Data saver: the iframe shrinks to 2px (YouTube then caps quality at about 480p) and a cover takes its place. */
-.video.lite iframe{inset:auto;top:0;left:0;width:2px;height:2px}
-.cover{position:absolute;inset:0;display:none;overflow:hidden;background:#141418;color:#fff}
-.video.lite .cover{display:grid;grid-template-rows:minmax(0,1fr) auto}
-.cbg{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(28px) saturate(1.3);opacity:.5}
-.cin{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,32px);padding:16px}
-.cimg{width:min(46%,360px);aspect-ratio:16/9;object-fit:cover;border-radius:10px;box-shadow:0 14px 30px -12px rgba(0,0,0,.8)}
-.clab{font-size:13px;opacity:.8;margin-top:10px}
-.eq{display:flex;gap:5px;align-items:flex-end;height:42px}
-.eq i{width:7px;height:100%;background:var(--acc);border-radius:2px;transform-origin:bottom;animation:eq 1s ease-in-out infinite alternate}
-.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}.eq i:nth-child(4){animation-delay:-.2s}
-.video:not(.on) .eq i{animation-play-state:paused}
-@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.6)}}
-.cbar{position:relative;display:flex;align-items:center;gap:12px;padding:10px 16px 14px;font-size:13px;font-variant-numeric:tabular-nums}
-.seek{flex:1;height:22px;display:flex;align-items:center;cursor:pointer}
-.seek::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}
-.seek{position:relative}.seek b{position:relative;height:4px;border-radius:2px;background:var(--acc);width:0}
-.hint{color:var(--mute);font-size:13px;margin:14px 0 0}
-.msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--acc2);font-size:15px}
-.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);position:sticky;top:20px}
-.side input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
-.side h2{font-size:15px;margin:16px 0 8px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:16px}
+.trans{display:flex;gap:12px;align-items:center}
+.trans button{width:52px;height:52px;padding:0;border-radius:50%;display:grid;place-items:center}
+.trans svg{width:22px;height:22px;fill:currentColor}
+.trans .main{width:64px;height:64px;background:var(--acc);border-color:var(--acc);color:var(--acc-ink);box-shadow:0 10px 30px -10px rgba(34,197,94,.6)}
+.trans .main:hover{background:var(--acc-hi);border-color:var(--acc-hi)}
+.aux{display:flex;gap:10px;margin-inline-start:auto}
+.aux button{display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.aux [aria-pressed=true]{background:var(--sec);border-color:var(--sec);color:#fff}
+.hint{color:var(--mute);font-size:13px;margin:16px 0 0}
+.msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--sec-soft);border:1px solid rgba(67,56,202,.5);font-size:15px}
+.side{background:rgba(22,22,45,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);position:sticky;top:20px}
+.side input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+.side input::placeholder{color:var(--mute)}
+.side h2{font-size:14px;margin:16px 0 8px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between}
 .list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
-.list button{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;width:100%;text-align:start;border:0;border-radius:8px;background:none;padding:8px 6px;min-height:44px;line-height:1.3}
-.list button:hover{background:var(--acc2)}
+.list button{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;width:100%;text-align:start;border:0;border-radius:10px;background:none;padding:8px 10px 8px 6px;min-height:44px;line-height:1.3}
+.list button:hover{background:var(--surf2)}
+.list button:active{transform:none}
 .list .n{color:var(--mute);font-size:13px;text-align:end;padding-top:2px;font-variant-numeric:tabular-nums}
 .list .t{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .list small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list .past{opacity:.55}
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);width:min(640px,94vw);padding:24px}
-dialog::backdrop{background:rgba(0,0,0,.5)}
+.list .past .t{color:var(--mute)}
+.list .cur{background:rgba(34,197,94,.13);box-shadow:inset 3px 0 0 var(--acc)}
+.list .cur .t{font-weight:600}
+.list .note{color:var(--mute);font-size:13px;padding:10px 8px}
+.meq{display:inline-flex;gap:2px;align-items:flex-end;height:14px;margin-top:3px}
+.meq i{width:3px;height:100%;background:var(--acc);border-radius:1px;transform-origin:bottom;animation:eq .9s ease-in-out infinite alternate}
+.meq i:nth-child(2){animation-delay:-.35s}.meq i:nth-child(3){animation-delay:-.6s}
+/* Data saver: the iframe shrinks to 2px (YouTube then caps quality at about 480p) and a cover takes its place. */
+.video.lite iframe{inset:auto;top:0;left:0;width:2px;height:2px}
+.cover{position:absolute;inset:0;display:none;overflow:hidden;background:#0b0b1c;color:#fff}
+.video.lite .cover{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.cbg{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(28px) saturate(1.3);opacity:.5}
+.cin{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,32px);padding:16px}
+.cimg{width:min(46%,360px);aspect-ratio:16/9;object-fit:cover;border-radius:12px;box-shadow:0 14px 30px -12px rgba(0,0,0,.8)}
+.clab{font-size:13px;opacity:.85;margin-top:10px}
+.eq{display:flex;gap:5px;align-items:flex-end;height:42px}
+.eq i{width:7px;height:100%;background:var(--acc);border-radius:2px;transform-origin:bottom;animation:eq 1s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}.eq i:nth-child(4){animation-delay:-.2s}
+body:not(.on) .eq i,body:not(.on) .meq i{animation-play-state:paused}
+@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.eq i,.meq i{animation:none;transform:scaleY(.6)}button{transition:none}button:active{transform:none}}
+.cbar{position:relative;display:flex;align-items:center;gap:12px;padding:0 16px 4px;font-size:13px;font-variant-numeric:tabular-nums}
+.seek{position:relative;flex:1;height:44px;display:flex;align-items:center;cursor:pointer;border-radius:4px}
+.seek::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgba(255,255,255,.25);transition:height .15s}
+.seek b{position:relative;height:4px;border-radius:2px;background:var(--acc);width:0;transition:height .15s}
+.seek:hover::before,.seek:hover b{height:6px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--surf);color:var(--ink);width:min(640px,94vw);padding:24px}
+dialog::backdrop{background:rgba(5,5,15,.7);backdrop-filter:blur(4px)}
 dialog h2{margin:0 0 4px;font-size:24px}
 dialog label{display:block;font-weight:600;margin:16px 0 6px}
-dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px}
+dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
 dialog textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}
 dialog p,dialog li{color:var(--mute);font-size:14px;margin:6px 0}
 dialog ol{padding-inline-start:20px;margin:6px 0}
 dialog details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 dialog summary{cursor:pointer;font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
-.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .dlgst{font-size:14px;color:var(--mute)}
 a{color:var(--acc)}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:70vh}}
-@media(max-width:600px){.ctl .push{margin-inline-start:0}.hint{display:none}.cimg{width:40%}.eq{height:28px}}
+@media(max-width:600px){
+  .wrap{padding-top:16px}
+  .trans{width:100%;justify-content:center;gap:24px}
+  .trans button{width:56px;height:56px}.trans .main{width:72px;height:72px}
+  .aux{width:100%;margin:0}.aux button{flex:1}
+  .hint{display:none}.cimg{width:40%}.eq{height:28px}
+}
 </style>
 </head>
 <body>
+<img id="amb" class="amb" alt=""><div class="veil"></div>
 <header class="top">
   <h1>Yt<b>Rnd</b>Play</h1>
   <span id="stat"></span>
@@ -107,7 +133,7 @@ a{color:var(--acc)}
           <img id="cimg" class="cimg" alt="">
           <div><div class="eq"><i></i><i></i><i></i><i></i></div><div class="clab">省流量模式</div></div>
         </div>
-        <div class="cbar"><span id="ct">0:00</span><div id="seek" class="seek" role="slider" aria-label="播放進度" tabindex="0"><b id="sb"></b></div><span id="cd">0:00</span></div>
+        <div class="cbar"><span id="ct">0:00</span><div id="seek" class="seek" role="slider" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><b id="sb"></b></div><span id="cd">0:00</span></div>
       </div>
       <div id="empty" class="empty">
         <div id="emptyTxt">還沒有歌單，先到設定載入你的 YouTube 歌單。</div>
@@ -116,22 +142,25 @@ a{color:var(--acc)}
     </div>
     <div class="now">
       <p id="nt" class="nt">尚未播放</p>
-      <div id="nc" class="nc"></div>
+      <div class="nmeta"><span id="nc"></span><span id="ql" class="ql" title="目前畫質"></span></div>
     </div>
     <div class="ctl">
-      <button id="prv" class="ic" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button id="pp" class="ic main" aria-label="播放"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
-      <button id="nxt" class="ic" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-      <span id="ql" class="ql" title="目前畫質"></span>
-      <button id="lite" class="push" aria-pressed="false" title="隱藏影片，畫質壓到約 480p">省流量模式</button>
-      <button id="rs" title="把本輪還沒播的歌重新打亂">重洗剩下的歌</button>
+      <div class="trans">
+      <button id="prv" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="pp" class="main" aria-label="播放"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
+      <button id="nxt" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="aux">
+        <button id="lite" aria-pressed="false" title="隱藏影片，畫質壓到約 480p"><svg class="ln" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2-1.43"/><path d="m2 2 20 20"/></svg>省流量模式</button>
+        <button id="rs" title="把本輪還沒播的歌重新打亂"><svg class="ln" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>重洗剩下的歌</button>
+      </div>
     </div>
     <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · L 省流量模式 · / 搜尋</p>
-    <div id="msg" class="msg" hidden></div>
+    <div id="msg" class="msg" role="status" aria-live="polite" hidden></div>
   </section>
 
   <aside class="side">
-    <input id="q" type="search" placeholder="搜尋歌單…" autocomplete="off">
+    <input id="q" type="search" placeholder="搜尋歌名或頻道…" aria-label="搜尋歌單" autocomplete="off">
     <h2><span id="lh">接下來</span><span id="lc"></span></h2>
     <ol id="list" class="list"></ol>
   </aside>
@@ -324,12 +353,15 @@ function tick() {
   if (!ready || !cfg.lite || !cur() || !player.getDuration) return;
   const t = player.getCurrentTime(), d = player.getDuration();
   $('#ct').textContent = mmss(t); $('#cd').textContent = mmss(d);
-  $('#sb').style.width = d ? `${Math.min(100, t / d * 100)}%` : '0';
+  const pct = d ? Math.min(100, t / d * 100) : 0;
+  $('#sb').style.width = pct + '%';
+  $('#seek').setAttribute('aria-valuenow', Math.round(pct));
+  $('#seek').setAttribute('aria-valuetext', `${mmss(t)} / ${mmss(d)}`);
 }
 function seekBy(frac) { if (ready && cur()) { player.seekTo(frac * player.getDuration(), true); tick(); } }
 
 function setPP() {
-  $('.video').classList.toggle('on', playing);
+  document.body.classList.toggle('on', playing);
   $('#ppi').setAttribute('d', playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
   $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放');
 }
@@ -351,7 +383,8 @@ function say(t, ms) {
 const title = id => { const v = byId.get(id); return v && v.t ? v.t : id; };
 const item = (id, n, cls = '') => {
   const v = byId.get(id) || {};
-  return `<li><button class="${cls}" data-id="${esc(id)}"><span class="n">${esc(n)}</span><span class="t">${esc(title(id))}<small>${esc(v.c || '')}</small></span></button></li>`;
+  const num = cls === 'cur' ? '<span class="meq"><i></i><i></i><i></i></span>' : esc(n);
+  return `<li><button class="${cls}" data-id="${esc(id)}"${cls === 'cur' ? ' aria-current="true"' : ''}><span class="n">${num}</span><span class="t">${esc(title(id))}<small>${esc(v.c || '')}</small></span></button></li>`;
 };
 
 function render() {
@@ -362,9 +395,11 @@ function render() {
   document.title = id ? `${title(id)} · YtRndPlay` : 'YtRndPlay';
   $('#empty').hidden = !!id;
   $('#cover').hidden = !id;
-  if (id && cfg.lite) {
+  if (id) {
+    // One small thumbnail per song lights the page; the cover reuses it from cache.
     const src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
-    if ($('#cimg').getAttribute('src') !== src) { $('#cimg').src = src; $('#cbg').src = src; }
+    if ($('#amb').getAttribute('src') !== src) $('#amb').src = src;
+    if (cfg.lite && $('#cimg').getAttribute('src') !== src) { $('#cimg').src = src; $('#cbg').src = src; }
   }
   $('#emptyTxt').textContent = lib.length ? `歌單共 ${lib.length} 首，按下播放開始。` : '還沒有歌單，先到設定載入你的 YouTube 歌單。';
   $('#emptyBtn').textContent = lib.length ? '開始播放' : '開啟設定';
@@ -389,9 +424,9 @@ function render() {
   const past = st.hist.slice(Math.max(0, st.hpos - 3), st.hpos).filter(ok);
   $('#list').innerHTML =
     past.map((id, i) => item(id, '−' + (past.length - i), 'past')).join('') +
-    (id ? item(id, '▶') : '') +
+    (id ? item(id, '', 'cur') : '') +
     up.map((id, i) => item(id, i + 1)).join('') +
-    (up.length < 60 && lib.length ? '<li><small style="color:var(--mute);padding:8px">本輪結束後會重新洗牌開始新的一輪</small></li>' : '');
+    (up.length < 60 && lib.length ? '<li class="note">本輪結束後會重新洗牌，開始新的一輪</li>' : '');
 }
 
 // ---- Library loading ----
