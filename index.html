@@ -38,7 +38,28 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ctl .ic{width:52px;padding:0;display:grid;place-items:center}
 .ctl .main{width:64px;height:64px;border-radius:50%;background:var(--acc);border-color:var(--acc);color:#fff}
 .ctl svg{width:22px;height:22px;fill:currentColor}
-.ctl .ghost{margin-inline-start:auto}
+.ctl .push{margin-inline-start:auto}
+.ctl [aria-pressed=true]{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.ql{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-variant-numeric:tabular-nums}
+.ql:empty{display:none}
+/* Data saver: the iframe shrinks to 2px (YouTube then caps quality at about 480p) and a cover takes its place. */
+.video.lite iframe{inset:auto;top:0;left:0;width:2px;height:2px}
+.cover{position:absolute;inset:0;display:none;overflow:hidden;background:#141418;color:#fff}
+.video.lite .cover{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.cbg{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(28px) saturate(1.3);opacity:.5}
+.cin{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,32px);padding:16px}
+.cimg{width:min(46%,360px);aspect-ratio:16/9;object-fit:cover;border-radius:10px;box-shadow:0 14px 30px -12px rgba(0,0,0,.8)}
+.clab{font-size:13px;opacity:.8;margin-top:10px}
+.eq{display:flex;gap:5px;align-items:flex-end;height:42px}
+.eq i{width:7px;height:100%;background:var(--acc);border-radius:2px;transform-origin:bottom;animation:eq 1s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}.eq i:nth-child(4){animation-delay:-.2s}
+.video:not(.on) .eq i{animation-play-state:paused}
+@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.6)}}
+.cbar{position:relative;display:flex;align-items:center;gap:12px;padding:10px 16px 14px;font-size:13px;font-variant-numeric:tabular-nums}
+.seek{flex:1;height:22px;display:flex;align-items:center;cursor:pointer}
+.seek::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}
+.seek{position:relative}.seek b{position:relative;height:4px;border-radius:2px;background:var(--acc);width:0}
 .hint{color:var(--mute);font-size:13px;margin:14px 0 0}
 .msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--acc2);font-size:15px}
 .side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);position:sticky;top:20px}
@@ -66,7 +87,7 @@ dialog summary{cursor:pointer;font-weight:600}
 .dlgst{font-size:14px;color:var(--mute)}
 a{color:var(--acc)}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:70vh}}
-@media(max-width:600px){.ctl .ghost{margin-inline-start:0}.hint{display:none}}
+@media(max-width:600px){.ctl .push{margin-inline-start:0}.hint{display:none}.cimg{width:40%}.eq{height:28px}}
 </style>
 </head>
 <body>
@@ -80,6 +101,14 @@ a{color:var(--acc)}
   <section>
     <div class="video">
       <div id="player"></div>
+      <div id="cover" class="cover" hidden>
+        <img id="cbg" class="cbg" alt="">
+        <div class="cin">
+          <img id="cimg" class="cimg" alt="">
+          <div><div class="eq"><i></i><i></i><i></i><i></i></div><div class="clab">省流量模式</div></div>
+        </div>
+        <div class="cbar"><span id="ct">0:00</span><div id="seek" class="seek" role="slider" aria-label="播放進度" tabindex="0"><b id="sb"></b></div><span id="cd">0:00</span></div>
+      </div>
       <div id="empty" class="empty">
         <div id="emptyTxt">還沒有歌單，先到設定載入你的 YouTube 歌單。</div>
         <button id="emptyBtn">開啟設定</button>
@@ -93,9 +122,11 @@ a{color:var(--acc)}
       <button id="prv" class="ic" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button id="pp" class="ic main" aria-label="播放"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
       <button id="nxt" class="ic" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-      <button id="rs" class="ghost" title="把本輪還沒播的歌重新打亂">重洗剩下的歌</button>
+      <span id="ql" class="ql" title="目前畫質"></span>
+      <button id="lite" class="push" aria-pressed="false" title="隱藏影片，畫質壓到約 480p">省流量模式</button>
+      <button id="rs" title="把本輪還沒播的歌重新打亂">重洗剩下的歌</button>
     </div>
-    <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · / 搜尋</p>
+    <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · L 省流量模式 · / 搜尋</p>
     <div id="msg" class="msg" hidden></div>
   </section>
 
@@ -246,11 +277,12 @@ window.onYouTubeIframeAPIReady = () => {
     playerVars: { playsinline: 1, rel: 0, origin: location.origin },
     events: {
       onReady: () => { ready = true; if (cur()) player.cueVideoById(cur()); },
+      onPlaybackQualityChange: e => showQ(e.data),
       onStateChange: e => {
         playing = e.data === YT.PlayerState.PLAYING;
         setPP();
         if (e.data === YT.PlayerState.ENDED) next();
-        if (playing) { errStreak = 0; fillMeta(); }
+        if (playing) { errStreak = 0; fillMeta(); showQ(player.getPlaybackQuality()); }
       },
       onError: e => {
         const id = cur();
@@ -275,7 +307,29 @@ function fillMeta() {
   if (v && d && d.title && (!v.t || !v.c)) { v.t = v.t || d.title; v.c = v.c || d.author || ''; saveLib(); render(); }
 }
 
+const QL = { tiny: '144p', small: '240p', medium: '360p', large: '480p', hd720: '720p', hd1080: '1080p', hd1440: '1440p', hd2160: '4K', highres: '4K+' };
+function showQ(q) { $('#ql').textContent = QL[q] || ''; }
+
+// Data saver. Turning it on mid-song reloads at the same spot so the lower cap applies now.
+function setLite(on) {
+  cfg.lite = on; store('ytrp.cfg', cfg);
+  $('.video').classList.toggle('lite', on);
+  $('#lite').setAttribute('aria-pressed', on);
+  render();
+  if (on && ready && playing && cur()) player.loadVideoById({ videoId: cur(), startSeconds: player.getCurrentTime() });
+}
+
+const mmss = t => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+function tick() {
+  if (!ready || !cfg.lite || !cur() || !player.getDuration) return;
+  const t = player.getCurrentTime(), d = player.getDuration();
+  $('#ct').textContent = mmss(t); $('#cd').textContent = mmss(d);
+  $('#sb').style.width = d ? `${Math.min(100, t / d * 100)}%` : '0';
+}
+function seekBy(frac) { if (ready && cur()) { player.seekTo(frac * player.getDuration(), true); tick(); } }
+
 function setPP() {
+  $('.video').classList.toggle('on', playing);
   $('#ppi').setAttribute('d', playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
   $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放');
 }
@@ -307,6 +361,11 @@ function render() {
   $('#nc').textContent = v ? v.c || '' : '';
   document.title = id ? `${title(id)} · YtRndPlay` : 'YtRndPlay';
   $('#empty').hidden = !!id;
+  $('#cover').hidden = !id;
+  if (id && cfg.lite) {
+    const src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+    if ($('#cimg').getAttribute('src') !== src) { $('#cimg').src = src; $('#cbg').src = src; }
+  }
   $('#emptyTxt').textContent = lib.length ? `歌單共 ${lib.length} 首，按下播放開始。` : '還沒有歌單，先到設定載入你的 YouTube 歌單。';
   $('#emptyBtn').textContent = lib.length ? '開始播放' : '開啟設定';
 
@@ -418,6 +477,14 @@ $('#pp').onclick = togglePlay;
 $('#nxt').onclick = () => lib.length && next();
 $('#prv').onclick = prev;
 $('#rs').onclick = () => lib.length && reshuffleRest();
+$('#lite').onclick = () => setLite(!cfg.lite);
+$('#seek').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); seekBy((e.clientX - r.left) / r.width); };
+$('#seek').onkeydown = e => {
+  if (!ready || !cur()) return;
+  const d = { ArrowLeft: -10, ArrowRight: 10 }[e.key];
+  if (d) { e.preventDefault(); e.stopPropagation(); player.seekTo(player.getCurrentTime() + d, true); tick(); }
+};
+setInterval(tick, 1000);
 $('#q').oninput = render;
 $('#list').onclick = e => { const b = e.target.closest('button[data-id]'); if (b && b.dataset.id !== cur()) pick(b.dataset.id); };
 document.addEventListener('keydown', e => {
@@ -426,11 +493,14 @@ document.addEventListener('keydown', e => {
   if (k === 'n') lib.length && next();
   else if (k === 'p') prev();
   else if (k === 'k') togglePlay();
+  else if (k === 'l') setLite(!cfg.lite);
   else if (k === '/') { e.preventDefault(); $('#q').focus(); }
   else return;
 });
 
 if (location.protocol === 'file:') say('請用 http(s) 開啟這個頁面。直接開檔案時，YouTube 播放器會顯示「錯誤 153」而無法播放。');
+$('.video').classList.toggle('lite', !!cfg.lite);
+$('#lite').setAttribute('aria-pressed', !!cfg.lite);
 render();
 if (!lib.length) openSet();
 
