@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YtRndPlay</title>
+<style>
+/*
+  VOICE: quiet personal music tool, nothing between you and the song.
+  IDEA: a jukebox deck: the video is the record, the queue is the stack of next records.
+  PICTURE: the player itself, large, with the upcoming stack beside it.
+  COLOUR and TYPE: near-black / off-white ground, one raspberry accent; system sans.
+  LAYOUT: player + controls left, queue right; stacks below 900px.
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f4f1,#0f1013);--panel:light-dark(#ffffff,#181a1f);--ink:light-dark(#16161a,#ecebe7);
+  --mute:light-dark(#6b6b72,#9a9aa3);--line:light-dark(#e3e1dc,#2a2d34);--acc:#d81b5a;--acc2:light-dark(#fde7ef,#3a1424)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 16px}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;gap:16px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;margin:0;letter-spacing:-.01em}.top h1 b{color:var(--acc)}
+#stat{color:var(--mute);font-size:14px;margin-inline-start:auto;text-align:end}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;max-width:1400px;margin:0 auto;padding:24px max(3vw,16px)}
+.video{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.empty{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;color:#ddd;padding:24px}
+.empty button{background:var(--acc);border-color:var(--acc);color:#fff;justify-self:center}
+.now{margin:18px 0 6px}
+.nt{font-size:clamp(22px,2.6vw,32px);line-height:1.15;font-weight:650;text-wrap:balance;margin:0}
+.nc{color:var(--mute);margin-top:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.ctl .ic{width:52px;padding:0;display:grid;place-items:center}
+.ctl .main{width:64px;height:64px;border-radius:50%;background:var(--acc);border-color:var(--acc);color:#fff}
+.ctl svg{width:22px;height:22px;fill:currentColor}
+.ctl .ghost{margin-inline-start:auto}
+.hint{color:var(--mute);font-size:13px;margin:14px 0 0}
+.msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--acc2);font-size:15px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;max-height:calc(100vh - 120px);position:sticky;top:20px}
+.side input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+.side h2{font-size:15px;margin:16px 0 8px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between}
+.list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+.list button{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;width:100%;text-align:start;border:0;border-radius:8px;background:none;padding:8px 6px;min-height:44px;line-height:1.3}
+.list button:hover{background:var(--acc2)}
+.list .n{color:var(--mute);font-size:13px;text-align:end;padding-top:2px;font-variant-numeric:tabular-nums}
+.list .t{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.list small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .past{opacity:.55}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);width:min(640px,94vw);padding:24px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 4px;font-size:24px}
+dialog label{display:block;font-weight:600;margin:16px 0 6px}
+dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px}
+dialog textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}
+dialog p,dialog li{color:var(--mute);font-size:14px;margin:6px 0}
+dialog ol{padding-inline-start:20px;margin:6px 0}
+dialog details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+dialog summary{cursor:pointer;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.dlgst{font-size:14px;color:var(--mute)}
+a{color:var(--acc)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:70vh}}
+@media(max-width:600px){.ctl .ghost{margin-inline-start:0}.hint{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Yt<b>Rnd</b>Play</h1>
+  <span id="stat"></span>
+  <button id="setBtn">設定</button>
+</header>
+
+<main class="wrap">
+  <section>
+    <div class="video">
+      <div id="player"></div>
+      <div id="empty" class="empty">
+        <div id="emptyTxt">還沒有歌單，先到設定載入你的 YouTube 歌單。</div>
+        <button id="emptyBtn">開啟設定</button>
+      </div>
+    </div>
+    <div class="now">
+      <p id="nt" class="nt">尚未播放</p>
+      <div id="nc" class="nc"></div>
+    </div>
+    <div class="ctl">
+      <button id="prv" class="ic" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="pp" class="ic main" aria-label="播放"><svg viewBox="0 0 24 24"><path id="ppi" d="M8 5v14l11-7z"/></svg></button>
+      <button id="nxt" class="ic" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button id="rs" class="ghost" title="把本輪還沒播的歌重新打亂">重洗剩下的歌</button>
+    </div>
+    <p class="hint">快捷鍵：K 播放／暫停 · N 下一首 · P 上一首 · / 搜尋</p>
+    <div id="msg" class="msg" hidden></div>
+  </section>
+
+  <aside class="side">
+    <input id="q" type="search" placeholder="搜尋歌單…" autocomplete="off">
+    <h2><span id="lh">接下來</span><span id="lc"></span></h2>
+    <ol id="list" class="list"></ol>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <form id="f" method="dialog">
+    <h2>設定</h2>
+    <p>資料只存在這個瀏覽器（localStorage），不會傳到別的地方。</p>
+    <label for="key">YouTube Data API 金鑰</label>
+    <input id="key" autocomplete="off" spellcheck="false" placeholder="AIza…">
+    <label for="pl">歌單網址或 ID</label>
+    <input id="pl" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/playlist?list=PL…">
+    <p>歌單要設為「公開」或「不公開」；「私人」歌單用金鑰讀不到。</p>
+    <div class="row">
+      <button id="load" class="pri" type="button">從 YouTube 載入歌單</button>
+      <span id="dst" class="dlgst"></span>
+    </div>
+    <details>
+      <summary>怎麼拿到 API 金鑰？</summary>
+      <ol>
+        <li>到 <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> 建立一個專案（免費）。</li>
+        <li>在「API 和服務 → 程式庫」啟用 <b>YouTube Data API v3</b>。</li>
+        <li>在「憑證」建立 API 金鑰。建議把金鑰限制為只能用 YouTube Data API v3，並限制 HTTP 參照網址為這個頁面的網址。</li>
+      </ol>
+      <p>載入 500 首大約用掉 10 點配額，每日免費額度是 10,000 點。</p>
+    </details>
+    <details>
+      <summary>沒有金鑰：直接貼上影片清單</summary>
+      <p>每行一個影片網址或 11 碼影片 ID。可以用 <code>yt-dlp --flat-playlist --print id "歌單網址"</code> 產生。歌名會在第一次播放時自動補上。</p>
+      <textarea id="paste" spellcheck="false"></textarea>
+      <div class="row"><button id="imp" type="button">匯入清單</button></div>
+    </details>
+    <details>
+      <summary>進階</summary>
+      <p>播放紀錄和每一輪的順序會保留到下次開啟。重設後會從新的一輪開始。</p>
+      <div class="row">
+        <button id="reset" type="button">重設播放進度</button>
+        <button id="unbad" type="button">重試被跳過的影片</button>
+      </div>
+    </details>
+    <div class="row"><button value="close" style="margin-inline-start:auto">關閉</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+// Persistent state. Keys are stable: changing them would drop saved progress.
+let cfg = load('ytrp.cfg', { key: '', list: '' });
+let lib = load('ytrp.lib', []);               // [{id, t: title, c: channel}]
+let st = Object.assign({ round: 0, order: [], pos: -1, hist: [], hpos: -1, bad: [] }, load('ytrp.st', {}));
+let byId = new Map(lib.map(v => [v.id, v]));
+let bad = new Set(st.bad);
+const saveSt = () => { st.bad = [...bad]; store('ytrp.st', st); };
+const saveLib = () => store('ytrp.lib', lib);
+
+const HIST_MAX = 400;
+const cur = () => st.hist[st.hpos];
+const ok = id => byId.has(id) && !bad.has(id);
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Start a fresh round with a brand-new permutation. The last K songs played
+// may not appear in the first K slots, so a round boundary never puts a song
+// right back next to its previous play.
+function newRound() {
+  const ids = lib.map(v => v.id).filter(id => !bad.has(id));
+  if (!ids.length) return false;
+  const K = Math.min(30, Math.floor(ids.length / 3));
+  const tail = new Set(st.hist.slice(-K));
+  const a = shuffle(ids.filter(id => !tail.has(id)));
+  const b = ids.filter(id => tail.has(id));
+  st.order = a.slice(0, K).concat(shuffle(a.slice(K).concat(b)));
+  st.pos = -1;
+  st.round++;
+  return true;
+}
+
+function genNext() {
+  for (;;) {
+    st.pos++;
+    if (st.pos >= st.order.length) { if (!newRound()) return null; st.pos = 0; }
+    const id = st.order[st.pos];
+    if (ok(id)) return id;
+  }
+}
+
+function pushHist(id) {
+  st.hist.length = st.hpos + 1;
+  st.hist.push(id);
+  if (st.hist.length > HIST_MAX) st.hist.splice(0, st.hist.length - HIST_MAX);
+  st.hpos = st.hist.length - 1;
+}
+
+function next() {
+  while (st.hpos < st.hist.length - 1) {
+    st.hpos++;
+    if (ok(cur())) return play(cur());
+  }
+  const id = genNext();
+  if (!id) return say('歌單裡沒有可以播放的影片。');
+  pushHist(id);
+  play(id);
+}
+
+function prev() {
+  if (ready && player.getCurrentTime && player.getCurrentTime() > 5) return player.seekTo(0, true);
+  for (let h = st.hpos - 1; h >= 0; h--) {
+    if (ok(st.hist[h])) { st.hpos = h; return play(st.hist[h]); }
+  }
+}
+
+// Jump to a chosen song. It counts as this round's play of that song.
+function pick(id) {
+  pushHist(id);
+  const i = st.order.indexOf(id);
+  if (i > st.pos) st.order.splice(i, 1);
+  play(id);
+}
+
+// Reshuffle only the part of the round that has not played yet.
+function reshuffleRest() {
+  if (st.pos < 0 || st.pos >= st.order.length) { newRound(); }
+  else st.order = st.order.slice(0, st.pos + 1).concat(shuffle(st.order.slice(st.pos + 1)));
+  st.hist.length = st.hpos + 1;
+  saveSt(); render();
+  say('已重新打亂本輪剩下的歌。', 2500);
+}
+
+// ---- Player ----
+let player, ready = false, errStreak = 0, playing = false;
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    events: {
+      onReady: () => { ready = true; if (cur()) player.cueVideoById(cur()); },
+      onStateChange: e => {
+        playing = e.data === YT.PlayerState.PLAYING;
+        setPP();
+        if (e.data === YT.PlayerState.ENDED) next();
+        if (playing) { errStreak = 0; fillMeta(); }
+      },
+      onError: e => {
+        const id = cur();
+        if ([100, 101, 150].includes(e.data) && id) { bad.add(id); saveSt(); }
+        if (++errStreak >= 8) return say('連續好幾部影片都無法播放，已暫停自動跳過。請確認網路，或這個頁面是用 http(s) 開啟的。');
+        say(`有一部影片無法播放（錯誤 ${e.data}），已跳過。`, 3000);
+        setTimeout(next, 700);
+      }
+    }
+  });
+};
+
+function play(id, auto = true) {
+  saveSt(); render();
+  if (!ready) return;
+  auto ? player.loadVideoById(id) : player.cueVideoById(id);
+}
+
+// Fill in a missing title from the player (songs imported as bare IDs).
+function fillMeta() {
+  const v = byId.get(cur()), d = player.getVideoData && player.getVideoData();
+  if (v && d && d.title && (!v.t || !v.c)) { v.t = v.t || d.title; v.c = v.c || d.author || ''; saveLib(); render(); }
+}
+
+function setPP() {
+  $('#ppi').setAttribute('d', playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
+  $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放');
+}
+
+function togglePlay() {
+  if (!lib.length) return openSet();
+  if (!cur()) return next();
+  if (!ready) return;
+  playing ? player.pauseVideo() : player.playVideo();
+}
+
+// ---- Rendering ----
+let msgTimer;
+function say(t, ms) {
+  const m = $('#msg'); m.textContent = t; m.hidden = false;
+  clearTimeout(msgTimer); if (ms) msgTimer = setTimeout(() => m.hidden = true, ms);
+}
+
+const title = id => { const v = byId.get(id); return v && v.t ? v.t : id; };
+const item = (id, n, cls = '') => {
+  const v = byId.get(id) || {};
+  return `<li><button class="${cls}" data-id="${esc(id)}"><span class="n">${esc(n)}</span><span class="t">${esc(title(id))}<small>${esc(v.c || '')}</small></span></button></li>`;
+};
+
+function render() {
+  const id = cur();
+  const v = byId.get(id);
+  $('#nt').textContent = id ? title(id) : '尚未播放';
+  $('#nc').textContent = v ? v.c || '' : '';
+  document.title = id ? `${title(id)} · YtRndPlay` : 'YtRndPlay';
+  $('#empty').hidden = !!id;
+  $('#emptyTxt').textContent = lib.length ? `歌單共 ${lib.length} 首，按下播放開始。` : '還沒有歌單，先到設定載入你的 YouTube 歌單。';
+  $('#emptyBtn').textContent = lib.length ? '開始播放' : '開啟設定';
+
+  const left = st.order.slice(st.pos + 1).filter(ok).length;
+  $('#stat').textContent = lib.length
+    ? `${lib.length} 首${bad.size ? `（${bad.size} 首無法播放）` : ''} · 第 ${Math.max(st.round, 1)} 輪，剩 ${left} 首`
+    : '';
+
+  const q = $('#q').value.trim().toLowerCase();
+  if (q) {
+    const hits = lib.filter(v => (v.t || v.id).toLowerCase().includes(q) || (v.c || '').toLowerCase().includes(q));
+    $('#lh').textContent = '搜尋結果';
+    $('#lc').textContent = `${hits.length} 首`;
+    $('#list').innerHTML = hits.slice(0, 100).map((v, i) => item(v.id, i + 1, bad.has(v.id) ? 'past' : '')).join('');
+    return;
+  }
+  const fwd = st.hist.slice(st.hpos + 1).filter(ok);
+  const up = fwd.concat(st.order.slice(st.pos + 1).filter(ok)).slice(0, 60);
+  $('#lh').textContent = '接下來';
+  $('#lc').textContent = left ? `本輪剩 ${left} 首` : '';
+  const past = st.hist.slice(Math.max(0, st.hpos - 3), st.hpos).filter(ok);
+  $('#list').innerHTML =
+    past.map((id, i) => item(id, '−' + (past.length - i), 'past')).join('') +
+    (id ? item(id, '▶') : '') +
+    up.map((id, i) => item(id, i + 1)).join('') +
+    (up.length < 60 && lib.length ? '<li><small style="color:var(--mute);padding:8px">本輪結束後會重新洗牌開始新的一輪</small></li>' : '');
+}
+
+// ---- Library loading ----
+function playlistId(s) {
+  const m = s.match(/[?&]list=([\w-]+)/);
+  return (m ? m[1] : s).trim();
+}
+
+// Replace the library while keeping play progress for songs that remain.
+// New songs are dropped into random spots of the rest of the current round.
+function setLib(items) {
+  const old = byId;
+  const seen = new Set();
+  lib = items.filter(v => !seen.has(v.id) && seen.add(v.id))
+    .map(v => { const o = old.get(v.id); return { id: v.id, t: v.t || (o && o.t) || '', c: v.c || (o && o.c) || '' }; });
+  byId = new Map(lib.map(v => [v.id, v]));
+  for (const id of bad) if (!byId.has(id)) bad.delete(id);
+  if (st.order.length) {
+    const head = st.order.slice(0, st.pos + 1).filter(id => byId.has(id));
+    const rest = st.order.slice(st.pos + 1).filter(id => byId.has(id));
+    const inOrder = new Set(st.order);
+    const added = lib.map(v => v.id).filter(id => !inOrder.has(id));
+    st.pos = head.length - 1;
+    st.order = head.concat(shuffle(rest.concat(added)));
+  }
+  saveLib(); saveSt(); render();
+  if (ready && !cur()) player.stopVideo && player.stopVideo();
+}
+
+async function fetchPlaylist() {
+  const key = $('#key').value.trim(), list = playlistId($('#pl').value);
+  cfg = { key, list: $('#pl').value.trim() }; store('ytrp.cfg', cfg);
+  if (!key || !list) return $('#dst').textContent = '請填入金鑰和歌單。';
+  const btn = $('#load'); btn.disabled = true;
+  const out = [];
+  let token = '';
+  try {
+    do {
+      const u = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
+      u.search = new URLSearchParams({ part: 'snippet', maxResults: '50', playlistId: list, key, ...(token && { pageToken: token }) });
+      const r = await fetch(u);
+      const j = await r.json();
+      if (j.error) throw new Error(j.error.message || r.status);
+      for (const it of j.items || []) {
+        const s = it.snippet, id = s.resourceId && s.resourceId.videoId;
+        if (!id || s.title === 'Deleted video' || s.title === 'Private video') continue;
+        out.push({ id, t: s.title, c: s.videoOwnerChannelTitle || '' });
+      }
+      token = j.nextPageToken || '';
+      $('#dst').textContent = `已讀取 ${out.length} 首…`;
+    } while (token);
+    setLib(out);
+    $('#dst').textContent = `完成，共 ${lib.length} 首。`;
+  } catch (e) {
+    $('#dst').textContent = '載入失敗：' + e.message;
+  } finally { btn.disabled = false; }
+}
+
+function importPaste() {
+  const txt = $('#paste').value, ids = [];
+  for (const line of txt.split(/\s+/)) {
+    const m = line.match(/(?:[?&]v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || line.match(/^([\w-]{11})$/);
+    if (m) ids.push({ id: m[1] });
+  }
+  if (!ids.length) return $('#dst').textContent = '沒有找到影片網址或 ID。';
+  setLib(ids);
+  $('#dst').textContent = `已匯入 ${lib.length} 首。`;
+}
+
+// ---- Events ----
+function openSet() { $('#key').value = cfg.key; $('#pl').value = cfg.list; $('#dst').textContent = ''; $('#dlg').showModal(); }
+$('#setBtn').onclick = openSet;
+$('#emptyBtn').onclick = togglePlay;
+$('#load').onclick = fetchPlaylist;
+$('#imp').onclick = importPaste;
+$('#reset').onclick = () => {
+  st = { round: 0, order: [], pos: -1, hist: [], hpos: -1, bad: [...bad] };
+  saveSt(); render(); if (ready) player.stopVideo();
+  $('#dst').textContent = '播放進度已重設。';
+};
+$('#unbad').onclick = () => { bad.clear(); saveSt(); render(); $('#dst').textContent = '已清除跳過清單。'; };
+$('#pp').onclick = togglePlay;
+$('#nxt').onclick = () => lib.length && next();
+$('#prv').onclick = prev;
+$('#rs').onclick = () => lib.length && reshuffleRest();
+$('#q').oninput = render;
+$('#list').onclick = e => { const b = e.target.closest('button[data-id]'); if (b && b.dataset.id !== cur()) pick(b.dataset.id); };
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'n') lib.length && next();
+  else if (k === 'p') prev();
+  else if (k === 'k') togglePlay();
+  else if (k === '/') { e.preventDefault(); $('#q').focus(); }
+  else return;
+});
+
+if (location.protocol === 'file:') say('請用 http(s) 開啟這個頁面。直接開檔案時，YouTube 播放器會顯示「錯誤 153」而無法播放。');
+render();
+if (!lib.length) openSet();
+
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+}
+</script>
+</body>
+</html>
